@@ -1,0 +1,755 @@
+Last login: Tue Dec  1 13:11:56 on ttys000
+huangmin@air ~ % z state
+huangmin@air order-state-machine % ls
+assets  code_artifact-2.md  cvr_arm.dmg  HELP.md  Makefile  mvnw  mvnw.cmd  pom.xml  src  target
+huangmin@air order-state-machine % make jmh
+mvn test-compile
+[INFO] Scanning for projects...
+[INFO]
+[INFO] -------------------< com.mhuang:order-state-machine >-------------------
+[INFO] Building order-state-machine 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ order-state-machine ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.13.0:compile (default-compile) @ order-state-machine ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ order-state-machine ---
+[INFO] skip non existing resourceDirectory /Users/huangmin/GitHub/flash-trade-core/order-state-machine/src/test/resources
+[INFO]
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ order-state-machine ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  0.337 s
+[INFO] Finished at: 2026-12-01T13:13:41+08:00
+[INFO] ------------------------------------------------------------------------
+java -cp "$(mvn dependency:build-classpath -Dmdep.outputFile=/dev/stdout -q -DincludeScope=test):target/classes:target/test-classes" \
+                org.openjdk.jmh.Main com.mhuang.osm.benchmark.StateMachineJmhBenchmark -prof gc
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock
+
+# Run progress: 0.00% complete, ETA 00:02:06
+# Fork: 1 of 1
+# Warmup Iteration   1: 1953.888 ±(99.9%) 19.205 ns/op
+# Warmup Iteration   2: 1921.676 ±(99.9%) 11.661 ns/op
+# Warmup Iteration   3: 1892.279 ±(99.9%) 10.763 ns/op
+Iteration   1: 1863.027 ±(99.9%) 11.424 ns/op
+                 gc.alloc.rate:      2164.251 MB/sec
+                 gc.alloc.rate.norm: 264.322 B/op
+                 gc.count:           30.000 counts
+                 gc.time:            16.000 ms
+
+Iteration   2: 1846.373 ±(99.9%) 7.837 ns/op
+                 gc.alloc.rate:      2183.543 MB/sec
+                 gc.alloc.rate.norm: 264.300 B/op
+                 gc.count:           31.000 counts
+                 gc.time:            17.000 ms
+
+Iteration   3: 1857.979 ±(99.9%) 9.420 ns/op
+                 gc.alloc.rate:      2169.991 MB/sec
+                 gc.alloc.rate.norm: 264.314 B/op
+                 gc.count:           30.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   4: 1889.699 ±(99.9%) 8.781 ns/op
+                 gc.alloc.rate:      2133.579 MB/sec
+                 gc.alloc.rate.norm: 264.312 B/op
+                 gc.count:           29.000 counts
+                 gc.time:            16.000 ms
+
+Iteration   5: 1846.734 ±(99.9%) 12.176 ns/op
+                 gc.alloc.rate:      2181.986 MB/sec
+                 gc.alloc.rate.norm: 264.305 B/op
+                 gc.count:           30.000 counts
+                 gc.time:            15.000 ms
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock":
+  1860.762 ±(99.9%) 68.181 ns/op [Average]
+  (min, avg, max) = (1846.373, 1860.762, 1889.699), stdev = 17.707
+  CI (99.9%): [1792.581, 1928.944] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate":
+  2166.670 ±(99.9%) 77.759 MB/sec [Average]
+  (min, avg, max) = (2133.579, 2166.670, 2183.543), stdev = 20.194
+  CI (99.9%): [2088.911, 2244.429] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate.norm":
+  264.310 ±(99.9%) 0.033 B/op [Average]
+  (min, avg, max) = (264.300, 264.310, 264.322), stdev = 0.009
+  CI (99.9%): [264.277, 264.344] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.count":
+  150.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (29.000, 30.000, 31.000), stdev = 0.707
+  CI (99.9%): [150.000, 150.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.time":
+  79.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (15.000, 15.800, 17.000), stdev = 0.837
+  CI (99.9%): [79.000, 79.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest
+
+# Run progress: 16.67% complete, ETA 00:01:46
+# Fork: 1 of 1
+# Warmup Iteration   1: 1004.236 ±(99.9%) 48.819 ns/op
+# Warmup Iteration   2: 1147.283 ±(99.9%) 67.269 ns/op
+# Warmup Iteration   3: 1321.157 ±(99.9%) 25.013 ns/op
+Iteration   1: 1119.201 ±(99.9%) 15.252 ns/op
+                 gc.alloc.rate:      14620.806 MB/sec
+                 gc.alloc.rate.norm: 1071.694 B/op
+                 gc.count:           59.000 counts
+                 gc.time:            57.000 ms
+
+Iteration   2: 1083.441 ±(99.9%) 13.224 ns/op
+                 gc.alloc.rate:      15107.119 MB/sec
+                 gc.alloc.rate.norm: 1071.594 B/op
+                 gc.count:           63.000 counts
+                 gc.time:            64.000 ms
+
+Iteration   3: 1086.837 ±(99.9%) 18.343 ns/op
+                 gc.alloc.rate:      14956.200 MB/sec
+                 gc.alloc.rate.norm: 1071.302 B/op
+                 gc.count:           62.000 counts
+                 gc.time:            54.000 ms
+
+Iteration   4: 1133.756 ±(99.9%) 12.236 ns/op
+                 gc.alloc.rate:      14459.058 MB/sec
+                 gc.alloc.rate.norm: 1071.231 B/op
+                 gc.count:           60.000 counts
+                 gc.time:            49.000 ms
+
+Iteration   5: 1249.512 ±(99.9%) 19.330 ns/op
+                 gc.alloc.rate:      13091.658 MB/sec
+                 gc.alloc.rate.norm: 1071.591 B/op
+                 gc.count:           54.000 counts
+                 gc.time:            67.000 ms
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest":
+  1134.549 ±(99.9%) 260.746 ns/op [Average]
+  (min, avg, max) = (1083.441, 1134.549, 1249.512), stdev = 67.715
+  CI (99.9%): [873.803, 1395.296] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate":
+  14446.968 ±(99.9%) 3081.928 MB/sec [Average]
+  (min, avg, max) = (13091.658, 14446.968, 15107.119), stdev = 800.367
+  CI (99.9%): [11365.040, 17528.896] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate.norm":
+  1071.482 ±(99.9%) 0.781 B/op [Average]
+  (min, avg, max) = (1071.231, 1071.482, 1071.694), stdev = 0.203
+  CI (99.9%): [1070.702, 1072.263] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.count":
+  298.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (54.000, 59.600, 63.000), stdev = 3.507
+  CI (99.9%): [298.000, 298.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.time":
+  291.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (49.000, 58.200, 67.000), stdev = 7.328
+  CI (99.9%): [291.000, 291.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton
+
+# Run progress: 33.33% complete, ETA 00:01:25
+# Fork: 1 of 1
+# Warmup Iteration   1: 234.461 ±(99.9%) 7.742 ns/op
+# Warmup Iteration   2: 198.639 ±(99.9%) 10.439 ns/op
+# Warmup Iteration   3: 197.897 ±(99.9%) 7.280 ns/op
+Iteration   1: 217.190 ±(99.9%) 5.498 ns/op
+                 gc.alloc.rate:      14029.822 MB/sec
+                 gc.alloc.rate.norm: 199.998 B/op
+                 gc.count:           69.000 counts
+                 gc.time:            67.000 ms
+
+Iteration   2: 208.111 ±(99.9%) 3.504 ns/op
+                 gc.alloc.rate:      14653.515 MB/sec
+                 gc.alloc.rate.norm: 200.000 B/op
+                 gc.count:           72.000 counts
+                 gc.time:            77.000 ms
+
+Iteration   3: 242.836 ±(99.9%) 7.862 ns/op
+                 gc.alloc.rate:      12598.824 MB/sec
+                 gc.alloc.rate.norm: 200.000 B/op
+                 gc.count:           62.000 counts
+                 gc.time:            56.000 ms
+
+Iteration   4: 226.422 ±(99.9%) 2.179 ns/op
+                 gc.alloc.rate:      13480.256 MB/sec
+                 gc.alloc.rate.norm: 200.000 B/op
+                 gc.count:           65.000 counts
+                 gc.time:            69.000 ms
+
+Iteration   5: 222.415 ±(99.9%) 2.266 ns/op
+                 gc.alloc.rate:      13667.272 MB/sec
+                 gc.alloc.rate.norm: 200.000 B/op
+                 gc.count:           67.000 counts
+                 gc.time:            65.000 ms
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton":
+  223.395 ±(99.9%) 49.470 ns/op [Average]
+  (min, avg, max) = (208.111, 223.395, 242.836), stdev = 12.847
+  CI (99.9%): [173.925, 272.865] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate":
+  13685.938 ±(99.9%) 2906.491 MB/sec [Average]
+  (min, avg, max) = (12598.824, 13685.938, 14653.515), stdev = 754.807
+  CI (99.9%): [10779.447, 16592.429] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate.norm":
+  200.000 ±(99.9%) 0.004 B/op [Average]
+  (min, avg, max) = (199.998, 200.000, 200.000), stdev = 0.001
+  CI (99.9%): [199.996, 200.003] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.count":
+  335.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (62.000, 67.000, 72.000), stdev = 3.808
+  CI (99.9%): [335.000, 335.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.time":
+  334.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (56.000, 66.800, 77.000), stdev = 7.563
+  CI (99.9%): [334.000, 334.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock
+
+# Run progress: 50.00% complete, ETA 00:01:04
+# Fork: 1 of 1
+# Warmup Iteration   1: 3166.435 ±(99.9%) 97.977 ns/op
+# Warmup Iteration   2: 3355.773 ±(99.9%) 92.809 ns/op
+# Warmup Iteration   3: 2891.564 ±(99.9%) 85.015 ns/op
+Iteration   1: 2708.688 ±(99.9%) 67.079 ns/op
+                 gc.alloc.rate:      1782.451 MB/sec
+                 gc.alloc.rate.norm: 264.617 B/op
+                 gc.count:           24.000 counts
+                 gc.time:            19.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              83.000 ns/op
+                 p0.90:              167.000 ns/op
+                 p0.95:              375.000 ns/op
+                 p0.99:              159744.000 ns/op
+                 p0.999:             250624.000 ns/op
+                 p0.9999:            334848.000 ns/op
+                 p1.00:              1351680.000 ns/op
+
+Iteration   2: 2693.434 ±(99.9%) 67.627 ns/op
+                 gc.alloc.rate:      1766.644 MB/sec
+                 gc.alloc.rate.norm: 264.625 B/op
+                 gc.count:           25.000 counts
+                 gc.time:            21.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              83.000 ns/op
+                 p0.90:              167.000 ns/op
+                 p0.95:              416.000 ns/op
+                 p0.99:              159744.000 ns/op
+                 p0.999:             248064.000 ns/op
+                 p0.9999:            334127.411 ns/op
+                 p1.00:              1425408.000 ns/op
+
+Iteration   3: 2620.462 ±(99.9%) 65.857 ns/op
+                 gc.alloc.rate:      1767.876 MB/sec
+                 gc.alloc.rate.norm: 264.619 B/op
+                 gc.count:           24.000 counts
+                 gc.time:            20.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              83.000 ns/op
+                 p0.90:              167.000 ns/op
+                 p0.95:              416.000 ns/op
+                 p0.99:              158208.000 ns/op
+                 p0.999:             239872.000 ns/op
+                 p0.9999:            306176.000 ns/op
+                 p1.00:              1464320.000 ns/op
+
+Iteration   4: 2663.705 ±(99.9%) 68.674 ns/op
+                 gc.alloc.rate:      1785.436 MB/sec
+                 gc.alloc.rate.norm: 264.625 B/op
+                 gc.count:           25.000 counts
+                 gc.time:            22.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              83.000 ns/op
+                 p0.90:              167.000 ns/op
+                 p0.95:              333.000 ns/op
+                 p0.99:              160000.000 ns/op
+                 p0.999:             246784.000 ns/op
+                 p0.9999:            463648.973 ns/op
+                 p1.00:              1722368.000 ns/op
+
+Iteration   5: 2636.692 ±(99.9%) 69.920 ns/op
+                 gc.alloc.rate:      1748.034 MB/sec
+                 gc.alloc.rate.norm: 264.628 B/op
+                 gc.count:           24.000 counts
+                 gc.time:            25.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              83.000 ns/op
+                 p0.90:              167.000 ns/op
+                 p0.95:              417.000 ns/op
+                 p0.99:              158976.000 ns/op
+                 p0.999:             240128.000 ns/op
+                 p0.9999:            293376.000 ns/op
+                 p1.00:              1792000.000 ns/op
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock":
+  N = 6597052
+  mean =   2664.733 ±(99.9%) 30.338 ns/op
+
+  Histogram, ns/op:
+    [      0.000,  125000.000) = 6511390
+    [ 125000.000,  250000.000) = 80222
+    [ 250000.000,  375000.000) = 4910
+    [ 375000.000,  500000.000) = 111
+    [ 500000.000,  625000.000) = 24
+    [ 625000.000,  750000.000) = 28
+    [ 750000.000,  875000.000) = 22
+    [ 875000.000, 1000000.000) = 9
+    [1000000.000, 1125000.000) = 51
+    [1125000.000, 1250000.000) = 81
+    [1250000.000, 1375000.000) = 99
+    [1375000.000, 1500000.000) = 45
+    [1500000.000, 1625000.000) = 28
+    [1625000.000, 1750000.000) = 29
+    [1750000.000, 1875000.000) = 3
+
+  Percentiles, ns/op:
+      p(0.0000) =        ≈ 0 ns/op
+     p(50.0000) =     83.000 ns/op
+     p(90.0000) =    167.000 ns/op
+     p(95.0000) =    375.000 ns/op
+     p(99.0000) = 159232.000 ns/op
+     p(99.9000) = 245248.000 ns/op
+     p(99.9900) = 333974.886 ns/op
+     p(99.9990) = 1468416.000 ns/op
+     p(99.9999) = 1712953.235 ns/op
+    p(100.0000) = 1792000.000 ns/op
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate":
+  1770.088 ±(99.9%) 57.488 MB/sec [Average]
+  (min, avg, max) = (1748.034, 1770.088, 1785.436), stdev = 14.929
+  CI (99.9%): [1712.600, 1827.576] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate.norm":
+  264.623 ±(99.9%) 0.018 B/op [Average]
+  (min, avg, max) = (264.617, 264.623, 264.628), stdev = 0.005
+  CI (99.9%): [264.605, 264.641] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.count":
+  122.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (24.000, 24.400, 25.000), stdev = 0.548
+  CI (99.9%): [122.000, 122.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselinePooledWithLock:gc.time":
+  107.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (19.000, 21.400, 25.000), stdev = 2.302
+  CI (99.9%): [107.000, 107.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest
+
+# Run progress: 66.67% complete, ETA 00:00:43
+# Fork: 1 of 1
+# Warmup Iteration   1: 7101.000 ±(99.9%) 1120.126 ns/op
+# Warmup Iteration   2: 3539.463 ±(99.9%) 791.389 ns/op
+# Warmup Iteration   3: 3571.848 ±(99.9%) 814.162 ns/op
+Iteration   1: 3165.130 ±(99.9%) 557.715 ns/op
+                 gc.alloc.rate:      15520.258 MB/sec
+                 gc.alloc.rate.norm: 1032.221 B/op
+                 gc.count:           72.000 counts
+                 gc.time:            66.000 ms
+                 p0.00:              41.000 ns/op
+                 p0.50:              375.000 ns/op
+                 p0.90:              667.000 ns/op
+                 p0.95:              792.000 ns/op
+                 p0.99:              1208.000 ns/op
+                 p0.999:             34432.704 ns/op
+                 p0.9999:            10397304.422 ns/op
+                 p1.00:              52232192.000 ns/op
+
+Iteration   2: 3428.248 ±(99.9%) 636.830 ns/op
+                 gc.alloc.rate:      14779.898 MB/sec
+                 gc.alloc.rate.norm: 1032.245 B/op
+                 gc.count:           70.000 counts
+                 gc.time:            69.000 ms
+                 p0.00:              41.000 ns/op
+                 p0.50:              417.000 ns/op
+                 p0.90:              708.000 ns/op
+                 p0.95:              875.000 ns/op
+                 p0.99:              1374.000 ns/op
+                 p0.999:             33255.424 ns/op
+                 p0.9999:            11400681.882 ns/op
+                 p1.00:              56819712.000 ns/op
+
+Iteration   3: 5556.919 ±(99.9%) 1098.792 ns/op
+                 gc.alloc.rate:      11027.509 MB/sec
+                 gc.alloc.rate.norm: 1032.828 B/op
+                 gc.count:           48.000 counts
+                 gc.time:            64.000 ms
+                 p0.00:              41.000 ns/op
+                 p0.50:              375.000 ns/op
+                 p0.90:              542.000 ns/op
+                 p0.95:              667.000 ns/op
+                 p0.99:              1416.000 ns/op
+                 p0.999:             116992.000 ns/op
+                 p0.9999:            16686548.582 ns/op
+                 p1.00:              64749568.000 ns/op
+
+Iteration   4: 4911.494 ±(99.9%) 1069.165 ns/op
+                 gc.alloc.rate:      11429.358 MB/sec
+                 gc.alloc.rate.norm: 1032.732 B/op
+                 gc.count:           49.000 counts
+                 gc.time:            83.000 ms
+                 p0.00:              41.000 ns/op
+                 p0.50:              375.000 ns/op
+                 p0.90:              583.000 ns/op
+                 p0.95:              750.000 ns/op
+                 p0.99:              1500.000 ns/op
+                 p0.999:             73344.000 ns/op
+                 p0.9999:            14839555.686 ns/op
+                 p1.00:              81133568.000 ns/op
+
+Iteration   5: 5092.042 ±(99.9%) 1070.075 ns/op
+                 gc.alloc.rate:      11305.136 MB/sec
+                 gc.alloc.rate.norm: 1032.655 B/op
+                 gc.count:           43.000 counts
+                 gc.time:            79.000 ms
+                 p0.00:              41.000 ns/op
+                 p0.50:              375.000 ns/op
+                 p0.90:              583.000 ns/op
+                 p0.95:              750.000 ns/op
+                 p0.99:              1542.000 ns/op
+                 p0.999:             69632.000 ns/op
+                 p0.9999:            18418093.261 ns/op
+                 p1.00:              73662464.000 ns/op
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest":
+  N = 6170699
+  mean =   4282.475 ±(99.9%) 383.159 ns/op
+
+  Histogram, ns/op:
+    [       0.000,  5000000.000) = 6169487
+    [ 5000000.000, 10000000.000) = 400
+    [10000000.000, 15000000.000) = 296
+    [15000000.000, 20000000.000) = 161
+    [20000000.000, 25000000.000) = 123
+    [25000000.000, 30000000.000) = 87
+    [30000000.000, 35000000.000) = 56
+    [35000000.000, 40000000.000) = 26
+    [40000000.000, 45000000.000) = 19
+    [45000000.000, 50000000.000) = 13
+    [50000000.000, 55000000.000) = 13
+    [55000000.000, 60000000.000) = 9
+    [60000000.000, 65000000.000) = 3
+    [65000000.000, 70000000.000) = 2
+    [70000000.000, 75000000.000) = 2
+    [75000000.000, 80000000.000) = 1
+    [80000000.000, 85000000.000) = 1
+
+  Percentiles, ns/op:
+      p(0.0000) =     41.000 ns/op
+     p(50.0000) =    375.000 ns/op
+     p(90.0000) =    625.000 ns/op
+     p(95.0000) =    792.000 ns/op
+     p(99.0000) =   1374.000 ns/op
+     p(99.9000) =  57299.200 ns/op
+     p(99.9900) = 12697600.000 ns/op
+     p(99.9990) = 40408580.096 ns/op
+     p(99.9999) = 65401756.057 ns/op
+    p(100.0000) = 81133568.000 ns/op
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate":
+  12812.432 ±(99.9%) 8297.674 MB/sec [Average]
+  (min, avg, max) = (11027.509, 12812.432, 15520.258), stdev = 2154.880
+  CI (99.9%): [4514.757, 21110.106] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate.norm":
+  1032.537 ±(99.9%) 1.092 B/op [Average]
+  (min, avg, max) = (1032.221, 1032.537, 1032.828), stdev = 0.284
+  CI (99.9%): [1031.445, 1033.628] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.count":
+  282.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (43.000, 56.400, 72.000), stdev = 13.539
+  CI (99.9%): [282.000, 282.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.time":
+  361.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (64.000, 72.200, 83.000), stdev = 8.349
+  CI (99.9%): [361.000, 361.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/huangmin/.sdkman/candidates/java/21.0.13.0+9-zulu/bin/java
+# VM options: <none>
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 3 s each
+# Timeout: 10 min per iteration
+# Threads: 16 threads, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton
+
+# Run progress: 83.33% complete, ETA 00:00:21
+# Fork: 1 of 1
+# Warmup Iteration   1: 3861.014 ±(99.9%) 834.072 ns/op
+# Warmup Iteration   2: 2250.586 ±(99.9%) 495.204 ns/op
+# Warmup Iteration   3: 2970.360 ±(99.9%) 808.770 ns/op
+Iteration   1: 2849.856 ±(99.9%) 595.450 ns/op
+                 gc.alloc.rate:      8804.532 MB/sec
+                 gc.alloc.rate.norm: 200.053 B/op
+                 gc.count:           43.000 counts
+                 gc.time:            37.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              125.000 ns/op
+                 p0.90:              375.000 ns/op
+                 p0.95:              584.000 ns/op
+                 p0.99:              1208.000 ns/op
+                 p0.999:             37350.528 ns/op
+                 p0.9999:            9475201.434 ns/op
+                 p1.00:              53477376.000 ns/op
+
+Iteration   2: 2836.641 ±(99.9%) 700.163 ns/op
+                 gc.alloc.rate:      9004.544 MB/sec
+                 gc.alloc.rate.norm: 200.054 B/op
+                 gc.count:           44.000 counts
+                 gc.time:            39.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              125.000 ns/op
+                 p0.90:              250.000 ns/op
+                 p0.95:              459.000 ns/op
+                 p0.99:              1042.000 ns/op
+                 p0.999:             35904.000 ns/op
+                 p0.9999:            8651925.094 ns/op
+                 p1.00:              62586880.000 ns/op
+
+Iteration   3: 3143.214 ±(99.9%) 732.021 ns/op
+                 gc.alloc.rate:      8602.016 MB/sec
+                 gc.alloc.rate.norm: 200.056 B/op
+                 gc.count:           43.000 counts
+                 gc.time:            51.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              125.000 ns/op
+                 p0.90:              291.000 ns/op
+                 p0.95:              417.000 ns/op
+                 p0.99:              959.000 ns/op
+                 p0.999:             54656.000 ns/op
+                 p0.9999:            9746777.702 ns/op
+                 p1.00:              92143616.000 ns/op
+
+Iteration   4: 2614.276 ±(99.9%) 602.032 ns/op
+                 gc.alloc.rate:      8624.776 MB/sec
+                 gc.alloc.rate.norm: 200.055 B/op
+                 gc.count:           41.000 counts
+                 gc.time:            82.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              125.000 ns/op
+                 p0.90:              292.000 ns/op
+                 p0.95:              458.000 ns/op
+                 p0.99:              1000.000 ns/op
+                 p0.999:             41856.000 ns/op
+                 p0.9999:            8425046.016 ns/op
+                 p1.00:              54657024.000 ns/op
+
+Iteration   5: 3025.783 ±(99.9%) 713.828 ns/op
+                 gc.alloc.rate:      8805.636 MB/sec
+                 gc.alloc.rate.norm: 200.055 B/op
+                 gc.count:           28.000 counts
+                 gc.time:            39.000 ms
+                 p0.00:              ≈ 0 ns/op
+                 p0.50:              125.000 ns/op
+                 p0.90:              208.000 ns/op
+                 p0.95:              417.000 ns/op
+                 p0.99:              1042.000 ns/op
+                 p0.999:             33152.000 ns/op
+                 p0.9999:            9963962.368 ns/op
+                 p1.00:              48758784.000 ns/op
+
+
+
+Result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton":
+  N = 5403786
+  mean =   2893.431 ±(99.9%) 300.267 ns/op
+
+  Histogram, ns/op:
+    [        0.000,  10000000.000) = 5403328
+    [ 10000000.000,  20000000.000) = 294
+    [ 20000000.000,  30000000.000) = 104
+    [ 30000000.000,  40000000.000) = 41
+    [ 40000000.000,  50000000.000) = 12
+    [ 50000000.000,  60000000.000) = 4
+    [ 60000000.000,  70000000.000) = 2
+    [ 70000000.000,  80000000.000) = 0
+    [ 80000000.000,  90000000.000) = 0
+
+  Percentiles, ns/op:
+      p(0.0000) =        ≈ 0 ns/op
+     p(50.0000) =    125.000 ns/op
+     p(90.0000) =    292.000 ns/op
+     p(95.0000) =    459.000 ns/op
+     p(99.0000) =   1082.000 ns/op
+     p(99.9000) =  40000.000 ns/op
+     p(99.9900) = 9168835.379 ns/op
+     p(99.9990) = 30310400.000 ns/op
+     p(99.9999) = 55204051.812 ns/op
+    p(100.0000) = 92143616.000 ns/op
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate":
+  8768.301 ±(99.9%) 629.105 MB/sec [Average]
+  (min, avg, max) = (8602.016, 8768.301, 9004.544), stdev = 163.377
+  CI (99.9%): [8139.196, 9397.406] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate.norm":
+  200.055 ±(99.9%) 0.005 B/op [Average]
+  (min, avg, max) = (200.053, 200.055, 200.056), stdev = 0.001
+  CI (99.9%): [200.050, 200.059] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.count":
+  199.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (28.000, 39.800, 44.000), stdev = 6.686
+  CI (99.9%): [199.000, 199.000] (assumes normal distribution)
+
+Secondary result "com.mhuang.osm.benchmark.StateMachineJmhBenchmark.osmStatelessSingleton:gc.time":
+  248.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (37.000, 49.600, 82.000), stdev = 18.942
+  CI (99.9%): [248.000, 248.000] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:02:10
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                                                Mode      Cnt         Score      Error   Units
+StateMachineJmhBenchmark.baselinePooledWithLock                          avgt        5      1860.762 ±   68.181   ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate            avgt        5      2166.670 ±   77.759  MB/sec
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate.norm       avgt        5       264.310 ±    0.033    B/op
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.count                 avgt        5       150.000             counts
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.time                  avgt        5        79.000                 ms
+StateMachineJmhBenchmark.baselineRebuildPerRequest                       avgt        5      1134.549 ±  260.746   ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate         avgt        5     14446.968 ± 3081.928  MB/sec
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate.norm    avgt        5      1071.482 ±    0.781    B/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.count              avgt        5       298.000             counts
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.time               avgt        5       291.000                 ms
+StateMachineJmhBenchmark.osmStatelessSingleton                           avgt        5       223.395 ±   49.470   ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate             avgt        5     13685.938 ± 2906.491  MB/sec
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate.norm        avgt        5       200.000 ±    0.004    B/op
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.count                  avgt        5       335.000             counts
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.time                   avgt        5       334.000                 ms
+StateMachineJmhBenchmark.baselinePooledWithLock                        sample  6597052      2664.733 ±   30.338   ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate          sample        5      1770.088 ±   57.488  MB/sec
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.alloc.rate.norm     sample        5       264.623 ±    0.018    B/op
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.count               sample        5       122.000             counts
+StateMachineJmhBenchmark.baselinePooledWithLock:gc.time                sample        5       107.000                 ms
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.00                  sample                    ≈ 0              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.50                  sample                 83.000              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.90                  sample                167.000              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.95                  sample                375.000              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.99                  sample             159232.000              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.999                 sample             245248.000              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p0.9999                sample             333974.886              ns/op
+StateMachineJmhBenchmark.baselinePooledWithLock:p1.00                  sample            1792000.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest                     sample  6170699      4282.475 ±  383.159   ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate       sample        5     12812.432 ± 8297.674  MB/sec
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.alloc.rate.norm  sample        5      1032.537 ±    1.092    B/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.count            sample        5       282.000             counts
+StateMachineJmhBenchmark.baselineRebuildPerRequest:gc.time             sample        5       361.000                 ms
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.00               sample                 41.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.50               sample                375.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.90               sample                625.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.95               sample                792.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.99               sample               1374.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.999              sample              57299.200              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p0.9999             sample           12697600.000              ns/op
+StateMachineJmhBenchmark.baselineRebuildPerRequest:p1.00               sample           81133568.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton                         sample  5403786      2893.431 ±  300.267   ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate           sample        5      8768.301 ±  629.105  MB/sec
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.alloc.rate.norm      sample        5       200.055 ±    0.005    B/op
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.count                sample        5       199.000             counts
+StateMachineJmhBenchmark.osmStatelessSingleton:gc.time                 sample        5       248.000                 ms
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.00                   sample                    ≈ 0              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.50                   sample                125.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.90                   sample                292.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.95                   sample                459.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.99                   sample               1082.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.999                  sample              40000.000              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p0.9999                 sample            9168835.379              ns/op
+StateMachineJmhBenchmark.osmStatelessSingleton:p1.00                   sample           92143616.000              ns/op
+huangmin@air order-state-machine % ls
+assets  code_artifact-2.md  code_artifact-3.md  code_artifact-4.md  code_artifact.md  HELP.md  Makefile  mvnw  mvnw.cmd  pom.xml  src  target
+huangmin@air order-state-machine % nano Benchmark.txt
+huangmin@air order-state-machine %

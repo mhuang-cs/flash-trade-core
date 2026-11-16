@@ -1,0 +1,40 @@
+services:
+  mysql:
+    image: mysql:8.0.40
+    container_name: hct-mysql8
+    ports: ["3306:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hct_trade
+    command: >
+      --character-set-server=utf8mb4
+      --innodb-buffer-pool-size=2G
+      --innodb-log-file-size=512M
+      --innodb-flush-log-at-trx-commit=1
+      --innodb-lock-wait-timeout=3
+      --local-infile=1
+      --performance-schema=ON
+    deploy:
+      resources:
+        limits: { cpus: '4.0', memory: 3G }
+
+  redis:
+    image: redis:7.2.6-alpine
+    container_name: hct-redis7
+    ports: ["6379:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "1gb"]
+
+  rmq-namesrv:
+    image: apache/rocketmq:5.3.1
+    container_name: hct-rmq-namesrv
+    ports: ["9876:9876"]
+    command: sh mqnamesrv
+
+  rmq-broker:
+    image: apache/rocketmq:5.3.1
+    container_name: hct-rmq-broker
+    depends_on: [rmq-namesrv]
+    ports: ["10909:10909", "10911:10911", "8081:8081"]
+    environment:
+      NAMESRV_ADDR: rmq-namesrv:9876
+    command: sh mqbroker --enable-proxy -n rmq-namesrv:9876
