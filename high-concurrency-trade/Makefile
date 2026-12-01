@@ -1,7 +1,7 @@
 # 自动加载项目根目录 .env 并导出给子命令（含 Spring Boot、docker exec）
 ifneq (,$(wildcard .env))
-	include .env
-	export
+include .env
+export
 endif
 
 COMPOSE := docker compose --env-file .env -f deploy/docker-compose.yml
