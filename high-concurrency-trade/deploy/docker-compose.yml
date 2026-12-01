@@ -1,37 +1,61 @@
 services:
   mysql:
-    image: mysql:8.0.40
+    image: mysql:8.4.3
     container_name: hct-mysql
+    restart: unless-stopped
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: FtcDev_2026_8kQpLm
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASS:?请在 .env 中配置 MYSQL_PASS}
       MYSQL_DATABASE: flash_trade
       TZ: Asia/Shanghai
     command:
-      - --innodb-buffer-pool-size=3G
-      - --innodb-log-file-size=512M
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --log-timestamps=SYSTEM
+      - --innodb-buffer-pool-size=1G
+      - --innodb-redo-log-capacity=1G
       - --innodb-flush-log-at-trx-commit=1
       - --sync-binlog=1
       - --innodb-lock-wait-timeout=5
+      - --innodb-io-capacity=2000
+      - --innodb-io-capacity-max=4000
       - --max-connections=500
       - --slow-query-log=1
+      - --slow-query-log-file=/var/lib/mysql/slow.log
       - --long-query-time=0.05
+      - --local-infile=1
       - --performance-schema=ON
     volumes:
-      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql
+      - mysql_data:/var/lib/mysql
+      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     deploy:
       resources:
         limits:
           cpus: "4.0"
-          memory: 4G
+          memory: 3G
 
   redis:
     image: redis:7.2.6-alpine
     container_name: hct-redis
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+    # 若在 application.yml 中配置了 spring.data.redis.password，可在下方追加 --requirepass ${REDIS_PASS:-${MYSQL_PASS}}
     command: redis-server --appendonly yes --appendfsync everysec --maxmemory 1gb --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
     deploy:
       resources:
         limits:
@@ -41,59 +65,124 @@ services:
   rmqnamesrv:
     image: apache/rocketmq:5.3.1
     container_name: hct-rmqnamesrv
+    restart: unless-stopped
     ports:
-      - "9876:9876"
+      - "127.0.0.1:9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-Xms256m -Xmx512m"
     command: sh mqnamesrv
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9876'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
 
   rmqbroker:
     image: apache/rocketmq:5.3.1
     container_name: hct-rmqbroker
+    restart: unless-stopped
     depends_on:
-      - rmqnamesrv
+      rmqnamesrv:
+        condition: service_healthy
     ports:
-      - "10909:10909"
-      - "10911:10911"
-      - "8080:8080"
-      - "8081:8081"
+      - "127.0.0.1:10909:10909"
+      - "127.0.0.1:10911:10911"
+      # 避开宿主机 8080（留给 Spring Boot 应用），gRPC 客户端直连 8081
+      - "127.0.0.1:18081:8080"
+      - "127.0.0.1:8081:8081"
     environment:
       NAMESRV_ADDR: rmqnamesrv:9876
+      JAVA_OPT_EXT: "-Xms512m -Xmx1g"
     volumes:
-      - ./rocketmq/broker.conf:/home/rocketmq/rocketmq-5.3.1/conf/broker.conf
+      - ./rocketmq/broker.conf:/home/rocketmq/rocketmq-5.3.1/conf/broker.conf:ro
     # RocketMQ 5.x 启用内嵌 Proxy（gRPC 监听 8081），原生支持任意时间延迟消息
     command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.3.1/conf/broker.conf --enable-proxy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1.5G
 
   skywalking-oap:
     image: apache/skywalking-oap-server:10.1.0
     container_name: hct-sw-oap
+    restart: unless-stopped
     ports:
-      - "11800:11800"
-      - "12800:12800"
+      - "127.0.0.1:11800:11800"
+      - "127.0.0.1:12800:12800"
     environment:
       SW_STORAGE: h2
+      JAVA_OPTS: "-Xms512m -Xmx1g"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1.5G
 
   skywalking-ui:
     image: apache/skywalking-ui:10.1.0
     container_name: hct-sw-ui
+    restart: unless-stopped
     depends_on:
       - skywalking-oap
     ports:
-      - "18080:8080"
+      - "127.0.0.1:18080:8080"
     environment:
       SW_OAP_ADDRESS: http://skywalking-oap:12800
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   prometheus:
     image: prom/prometheus:v2.55.1
     container_name: hct-prometheus
+    restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   grafana:
     image: grafana/grafana:11.3.0
     container_name: hct-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS:-${MYSQL_PASS:?请在 .env 中配置 MYSQL_PASS}}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+volumes:
+  mysql_data:
+  redis_data:
+  grafana_data:

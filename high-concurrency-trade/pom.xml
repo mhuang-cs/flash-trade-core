@@ -10,7 +10,7 @@
     </parent>
     <groupId>com.mhuang</groupId>
     <artifactId>high-concurrency-trade</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.0-SNAPSHOT</version>
     <name>high-concurrency-trade</name>
     <description>High Concurrency Core Trade Service with ACL, Lua Pre-Deduct and RocketMQ 5.x</description>
     <url/>

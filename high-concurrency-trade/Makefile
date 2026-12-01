@@ -1,40 +1,108 @@
-.PHONY: infra-up infra-down seed-db warm-redis init-topics run-baseline run-refactored bench
+# 自动加载项目根目录 .env 并导出给子命令（含 Spring Boot、docker exec）
+ifneq (,$(wildcard .env))
+	include .env
+	export
+endif
 
+COMPOSE := docker compose --env-file .env -f deploy/docker-compose.yml
+JAR_FILE := target/high-concurrency-trade-1.0.0-SNAPSHOT.jar
+
+.PHONY: infra-up infra-core infra-down infra-clean init-topics seed-db warm-redis run-baseline run-refactored bench verify
+
+# 启动全部基础设施（中间件 + 监控链路）
 infra-up:
-	docker compose -f deploy/docker-compose.yml up -d
+	$(COMPOSE) up -d
 
+# 一键探测全部 8 个中间件/监控容器的健康状态与连通性
+verify:
+	@printf "=== 1. 容器运行与健康状态 ===\n"
+	@$(COMPOSE) ps
+	@printf "\n=== 2. 核心中间件连通性探测 ===\n"
+	@docker exec hct-mysql sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot -N -B -e "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='\''flash_trade'\'';"' 2>/dev/null | grep -qx flash_trade \
+		&& echo "[OK] MySQL 8.4.3 (3306) & 库 flash_trade 已就绪" || echo "[FAIL] MySQL 或 flash_trade 库未就绪"
+	@docker exec hct-redis redis-cli ping 2>/dev/null | grep -qx PONG \
+		&& echo "[OK] Redis 7.2.6 (6379)" || echo "[FAIL] Redis"
+	@nc -z -w 2 127.0.0.1 9876 >/dev/null 2>&1 \
+		&& echo "[OK] RocketMQ NameServer (9876)" || echo "[FAIL] RocketMQ NameServer (9876)"
+	@nc -z -w 2 127.0.0.1 10911 >/dev/null 2>&1 && nc -z -w 2 127.0.0.1 8081 >/dev/null 2>&1 \
+		&& echo "[OK] RocketMQ Broker (10911) & gRPC Proxy (8081)" || echo "[FAIL] RocketMQ Broker/Proxy"
+	@topics=$$(docker exec hct-rmqbroker sh mqadmin topicList -n rmqnamesrv:9876 2>/dev/null); \
+		if printf "%s\n" "$$topics" | grep -qx hct_trade_domain_events && printf "%s\n" "$$topics" | grep -qx hct_order_timeout_delay; then \
+			echo "[OK] RocketMQ 核心 Topic (事务/延迟) 已初始化"; \
+		else \
+			echo "[WARN] RocketMQ 核心 Topic 未创建，请执行 make init-topics"; \
+		fi
+	@printf "\n=== 3. 可观测性与监控链路探测 ===\n"
+	@nc -z -w 2 127.0.0.1 11800 >/dev/null 2>&1 && nc -z -w 2 127.0.0.1 12800 >/dev/null 2>&1 \
+		&& echo "[OK] SkyWalking OAP (Agent:11800 / HTTP:12800)" || echo "[FAIL/未启动] SkyWalking OAP"
+	@code=$$(curl -s -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:18080); \
+		if [ "$$code" = "200" ] || [ "$$code" = "302" ]; then \
+			echo "[OK] SkyWalking UI (http://127.0.0.1:18080, HTTP $$code)"; \
+		else \
+			echo "[FAIL/未启动] SkyWalking UI (HTTP $$code)"; \
+		fi
+	@code=$$(curl -s -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:9090/-/healthy); \
+		if [ "$$code" = "200" ]; then \
+			echo "[OK] Prometheus (http://127.0.0.1:9090, HTTP $$code)"; \
+		else \
+			echo "[FAIL/未启动] Prometheus (HTTP $$code)"; \
+		fi
+	@code=$$(curl -s -m 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health); \
+		if [ "$$code" = "200" ]; then \
+			echo "[OK] Grafana (http://127.0.0.1:3000, HTTP $$code)"; \
+		else \
+			echo "[FAIL/未启动] Grafana (HTTP $$code)"; \
+		fi
+
+# 仅启动跑单测/联调必需的 4 个核心中间件（省内存）
+infra-core:
+	$(COMPOSE) up -d mysql redis rmqnamesrv rmqbroker
+
+# 停止容器但保留数据卷（不丢失 500 万条测试数据）
 infra-down:
-	docker compose -f deploy/docker-compose.yml down -v
+	$(COMPOSE) down
+
+# 彻底停止并清空所有持久化数据卷（重置环境时使用）
+infra-clean:
+	$(COMPOSE) down -v
 
 init-topics:
 	docker exec hct-rmqbroker sh mqadmin updateTopic -n rmqnamesrv:9876 -t hct_trade_domain_events -c DefaultCluster -a +message.type=TRANSACTION
 	docker exec hct-rmqbroker sh mqadmin updateTopic -n rmqnamesrv:9876 -t hct_order_timeout_delay -c DefaultCluster -a +message.type=DELAY
 
 seed-db:
-	mysql -h127.0.0.1 -P3306 -uroot -pFtcDev_2026_8kQpLm < deploy/sql/seed_5m_orders.sql
+	@test -n "$(MYSQL_PASS)" || (echo "错误: 请先在根目录 .env 中配置 MYSQL_PASS" && exit 1)
+	docker exec -i -e MYSQL_PWD="$(MYSQL_PASS)" hct-mysql \
+	  mysql -uroot --local-infile=1 flash_trade < deploy/sql/seed_5m_orders.sql
 
 warm-redis:
+	@test -n "$(MYSQL_PASS)" || (echo "错误: 请先在根目录 .env 中配置 MYSQL_PASS" && exit 1)
 	@echo "Warming 10,000 SKUs into Redis 7.2 via pipeline..."
-	mysql -h127.0.0.1 -P3306 -uroot -pFtcDev_2026_8kQpLm -N -B -e \
-	  "SELECT CONCAT('SET hct:stock:', sku_id, ' ', available_stock) FROM flash_trade.t_sku_stock;" \
-	  | redis-cli -h 127.0.0.1 -p 6379 --pipe
+	docker exec -e MYSQL_PWD="$(MYSQL_PASS)" hct-mysql \
+	  mysql -uroot -N -B -e "SELECT CONCAT('SET hct:stock:', sku_id, ' ', available_stock) FROM flash_trade.t_sku_stock;" \
+	  | awk '{printf "%s\r\n", $$0}' \
+	  | docker exec -i hct-redis redis-cli --pipe
 
 run-baseline:
+	@mkdir -p logs
 	mvn clean package -DskipTests
 	java -Xms4g -Xmx4g -XX:+UseG1GC -XX:MaxGCPauseMillis=50 \
 	  -Xlog:gc*:file=logs/gc-baseline.log:time,uptime,level,tags \
 	  -DTRADE_MODE=baseline \
-	  -jar target/high-concurrency-trade-1.0.0-SNAPSHOT.jar
+	  -jar $(JAR_FILE)
 
 run-refactored:
+	@mkdir -p logs
 	mvn clean package -DskipTests
 	java -Xms4g -Xmx4g -XX:+UseZGC -XX:+ZGenerational -XX:SoftMaxHeapSize=3g \
 	  -Xlog:gc*:file=logs/gc-zgc.log:time,uptime,level,tags \
 	  -DTRADE_MODE=refactored \
-	  -jar target/high-concurrency-trade-1.0.0-SNAPSHOT.jar
+	  -jar $(JAR_FILE)
 
 bench:
+	@mkdir -p benchmark/results
+	@TS=$$(date +%Y%m%d_%H%M%S); \
 	jmeter -n -t benchmark/trade_order_64c.jmx \
 	  -Jhost=127.0.0.1 -Jport=8080 -Jthreads=64 -Jduration=900 \
-	  -l benchmark/results/run_$(shell date +%Y%m%d_%H%M%S).jtl \
-	  -e -o benchmark/results/report_$(shell date +%Y%m%d_%H%M%S)
+	  -l benchmark/results/run_$$TS.jtl \
+	  -e -o benchmark/results/report_$$TS
