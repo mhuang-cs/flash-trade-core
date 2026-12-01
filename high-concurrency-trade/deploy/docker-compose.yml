@@ -14,17 +14,16 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
       - --log-timestamps=SYSTEM
       - --innodb-buffer-pool-size=1G
-      - --innodb-redo-log-capacity=1G
+      - --innodb-redo-log-capacity=512M
       - --innodb-flush-log-at-trx-commit=1
       - --sync-binlog=1
-      - --innodb-lock-wait-timeout=5
+      - --innodb-lock-wait-timeout=2
       - --innodb-io-capacity=2000
       - --innodb-io-capacity-max=4000
       - --max-connections=500
       - --slow-query-log=1
       - --slow-query-log-file=/var/lib/mysql/slow.log
       - --long-query-time=0.05
-      - --local-infile=1
       - --performance-schema=ON
     volumes:
       - mysql_data:/var/lib/mysql
@@ -38,8 +37,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "4.0"
-          memory: 3G
+          cpus: "3.0"
+          memory: 2G
 
   redis:
     image: redis:7.2.6-alpine
@@ -47,8 +46,8 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"
-    # 若在 application.yml 中配置了 spring.data.redis.password，可在下方追加 --requirepass ${REDIS_PASS:-${MYSQL_PASS}}
-    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 1gb --maxmemory-policy noeviction
+    # 512MB 数据上限 + 1G 容器上限，为 AOF 重写 CoW 留出双倍内存安全余量
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy noeviction
     volumes:
       - redis_data:/data
     healthcheck:
@@ -59,8 +58,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 1.5G
+          cpus: "1.5"
+          memory: 1G
 
   rmqnamesrv:
     image: apache/rocketmq:5.3.1
@@ -69,7 +68,7 @@ services:
     ports:
       - "127.0.0.1:9876:9876"
     environment:
-      JAVA_OPT_EXT: "-Xms256m -Xmx512m"
+      JAVA_OPT_EXT: "-Xms128m -Xmx256m"
     command: sh mqnamesrv
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9876'"]
@@ -80,12 +79,14 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
-          memory: 768M
+          cpus: "0.5"
+          memory: 384M
 
   rmqbroker:
     image: apache/rocketmq:5.3.1
     container_name: hct-rmqbroker
+    # 以 root 运行以彻底解决 Docker 命名卷 rmq_store 新建时属主为 root 导致的权限拒绝问题
+    user: "0:0"
     restart: unless-stopped
     depends_on:
       rmqnamesrv:
@@ -98,9 +99,10 @@ services:
       - "127.0.0.1:8081:8081"
     environment:
       NAMESRV_ADDR: rmqnamesrv:9876
-      JAVA_OPT_EXT: "-Xms512m -Xmx1g"
+      JAVA_OPT_EXT: "-Xms512m -Xmx768m -XX:MaxDirectMemorySize=256m"
     volumes:
       - ./rocketmq/broker.conf:/home/rocketmq/rocketmq-5.3.1/conf/broker.conf:ro
+      - rmq_store:/home/rocketmq/store
     # RocketMQ 5.x 启用内嵌 Proxy（gRPC 监听 8081），原生支持任意时间延迟消息
     command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.3.1/conf/broker.conf --enable-proxy
     healthcheck:
@@ -113,7 +115,7 @@ services:
       resources:
         limits:
           cpus: "2.0"
-          memory: 1.5G
+          memory: 1536M
 
   skywalking-oap:
     image: apache/skywalking-oap-server:10.1.0
@@ -124,12 +126,12 @@ services:
       - "127.0.0.1:12800:12800"
     environment:
       SW_STORAGE: h2
-      JAVA_OPTS: "-Xms512m -Xmx1g"
+      JAVA_OPTS: "-Xms384m -Xmx768m"
     deploy:
       resources:
         limits:
-          cpus: "2.0"
-          memory: 1.5G
+          cpus: "1.5"
+          memory: 1G
 
   skywalking-ui:
     image: apache/skywalking-ui:10.1.0
@@ -141,11 +143,12 @@ services:
       - "127.0.0.1:18080:8080"
     environment:
       SW_OAP_ADDRESS: http://skywalking-oap:12800
+      JAVA_OPTS: "-Xms128m -Xmx256m"
     deploy:
       resources:
         limits:
-          cpus: "1.0"
-          memory: 512M
+          cpus: "0.5"
+          memory: 384M
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -157,11 +160,12 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
     deploy:
       resources:
         limits:
-          cpus: "1.0"
-          memory: 512M
+          cpus: "0.5"
+          memory: 384M
 
   grafana:
     image: grafana/grafana:11.3.0
@@ -179,10 +183,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
-          memory: 512M
+          cpus: "0.5"
+          memory: 384M
 
 volumes:
   mysql_data:
   redis_data:
+  rmq_store:
+  prometheus_data:
   grafana_data:

@@ -10,11 +10,15 @@ server:
 spring:
   application:
     name: high-concurrency-trade
+  config:
+    # 自动加载项目根目录 .env（IDEA 直接启动、mvn test、java -jar 通用；OS 环境变量优先级更高）
+    import: optional:file:.env[.properties]
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/flash_trade?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&serverTimezone=Asia/Shanghai
+    # 去掉 characterEncoding=utf8 由 Connector/J 自动对齐服务端 utf8mb4；超时层级：MySQL锁(2s) < MyBatis(5s) < JDBC(8s)
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/flash_trade?useUnicode=true&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&serverTimezone=Asia/Shanghai&connectTimeout=3000&socketTimeout=8000
     username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASS:FtcDev_2026_8kQpLm}
+    password: ${MYSQL_PASS}
     hikari:
       pool-name: HikariPool-Trade
       minimum-idle: 32
@@ -29,6 +33,7 @@ spring:
       port: ${REDIS_PORT:6379}
       timeout: 500ms
       lettuce:
+        # 注意：若需启用连接池须在 pom.xml 中引入 org.apache.commons:commons-pool2，否则自动回退为 Lettuce 单共享连接
         pool:
           max-active: 64
           max-idle: 32
@@ -39,7 +44,7 @@ mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
-    default-statement-timeout: 3
+    default-statement-timeout: 5
 
 hct:
   trade:
