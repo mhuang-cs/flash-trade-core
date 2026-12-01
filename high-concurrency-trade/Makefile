@@ -1,25 +1,40 @@
-.PHONY: up schema seed run-broken run-fixed bench clean
+.PHONY: infra-up infra-down seed-db warm-redis init-topics run-baseline run-refactored bench
 
-up:
+infra-up:
 	docker compose -f deploy/docker-compose.yml up -d
-	@echo "Waiting for hct-mysql8..."
-	@until docker exec hct-mysql8 mysqladmin ping -h 127.0.0.1 -proot --silent; do sleep 1; done
 
-schema:
-	docker exec -i hct-mysql8 mysql -uroot -proot hct_trade < src/main/resources/db/schema.sql
+infra-down:
+	docker compose -f deploy/docker-compose.yml down -v
 
-seed:
-	bash benchmark/init_5m_orders.sh
+init-topics:
+	docker exec hct-rmqbroker sh mqadmin updateTopic -n rmqnamesrv:9876 -t hct_trade_domain_events -c DefaultCluster -a +message.type=TRANSACTION
+	docker exec hct-rmqbroker sh mqadmin updateTopic -n rmqnamesrv:9876 -t hct_order_timeout_delay -c DefaultCluster -a +message.type=DELAY
 
-run-broken:
-	mvn -q clean package -DskipTests
-	java -Xms4g -Xmx4g -XX:+UseZGC -XX:+ZGenerational -XX:+AlwaysPreTouch \
-	     -Dhct.mode=broken -jar target/high-concurrency-trade-1.0.0.jar
+seed-db:
+	mysql -h127.0.0.1 -P3306 -uroot -pFtcDev_2026_8kQpLm < deploy/sql/seed_5m_orders.sql
 
-run-fixed:
-	mvn -q clean package -DskipTests
-	java -Xms4g -Xmx4g -XX:+UseZGC -XX:+ZGenerational -XX:+AlwaysPreTouch \
-	     -Dhct.mode=fixed -jar target/high-concurrency-trade-1.0.0.jar
+warm-redis:
+	@echo "Warming 10,000 SKUs into Redis 7.2 via pipeline..."
+	mysql -h127.0.0.1 -P3306 -uroot -pFtcDev_2026_8kQpLm -N -B -e \
+	  "SELECT CONCAT('SET hct:stock:', sku_id, ' ', available_stock) FROM flash_trade.t_sku_stock;" \
+	  | redis-cli -h 127.0.0.1 -p 6379 --pipe
+
+run-baseline:
+	mvn clean package -DskipTests
+	java -Xms4g -Xmx4g -XX:+UseG1GC -XX:MaxGCPauseMillis=50 \
+	  -Xlog:gc*:file=logs/gc-baseline.log:time,uptime,level,tags \
+	  -DTRADE_MODE=baseline \
+	  -jar target/high-concurrency-trade-1.0.0-SNAPSHOT.jar
+
+run-refactored:
+	mvn clean package -DskipTests
+	java -Xms4g -Xmx4g -XX:+UseZGC -XX:+ZGenerational -XX:SoftMaxHeapSize=3g \
+	  -Xlog:gc*:file=logs/gc-zgc.log:time,uptime,level,tags \
+	  -DTRADE_MODE=refactored \
+	  -jar target/high-concurrency-trade-1.0.0-SNAPSHOT.jar
 
 bench:
-	jmeter -n -t benchmark/order_mixed_64t.jmx -l benchmark/result_$(shell date +%H%M%S).jtl -e -o benchmark/report_$(shell date +%H%M%S)
+	jmeter -n -t benchmark/trade_order_64c.jmx \
+	  -Jhost=127.0.0.1 -Jport=8080 -Jthreads=64 -Jduration=900 \
+	  -l benchmark/results/run_$(shell date +%Y%m%d_%H%M%S).jtl \
+	  -e -o benchmark/results/report_$(shell date +%Y%m%d_%H%M%S)

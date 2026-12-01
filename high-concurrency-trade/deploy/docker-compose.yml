@@ -1,40 +1,99 @@
 services:
   mysql:
     image: mysql:8.0.40
-    container_name: hct-mysql8
-    ports: ["3306:3306"]
+    container_name: hct-mysql
+    ports:
+      - "3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: hct_trade
-    command: >
-      --character-set-server=utf8mb4
-      --innodb-buffer-pool-size=2G
-      --innodb-log-file-size=512M
-      --innodb-flush-log-at-trx-commit=1
-      --innodb-lock-wait-timeout=3
-      --local-infile=1
-      --performance-schema=ON
+      MYSQL_ROOT_PASSWORD: FtcDev_2026_8kQpLm
+      MYSQL_DATABASE: flash_trade
+      TZ: Asia/Shanghai
+    command:
+      - --innodb-buffer-pool-size=3G
+      - --innodb-log-file-size=512M
+      - --innodb-flush-log-at-trx-commit=1
+      - --sync-binlog=1
+      - --innodb-lock-wait-timeout=5
+      - --max-connections=500
+      - --slow-query-log=1
+      - --long-query-time=0.05
+      - --performance-schema=ON
+    volumes:
+      - ./sql/init_schema.sql:/docker-entrypoint-initdb.d/01_init_schema.sql
     deploy:
       resources:
-        limits: { cpus: '4.0', memory: 3G }
+        limits:
+          cpus: "4.0"
+          memory: 4G
 
   redis:
     image: redis:7.2.6-alpine
-    container_name: hct-redis7
-    ports: ["6379:6379"]
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "1gb"]
+    container_name: hct-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --appendfsync everysec --maxmemory 1gb --maxmemory-policy noeviction
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1.5G
 
-  rmq-namesrv:
+  rmqnamesrv:
     image: apache/rocketmq:5.3.1
-    container_name: hct-rmq-namesrv
-    ports: ["9876:9876"]
+    container_name: hct-rmqnamesrv
+    ports:
+      - "9876:9876"
     command: sh mqnamesrv
 
-  rmq-broker:
+  rmqbroker:
     image: apache/rocketmq:5.3.1
-    container_name: hct-rmq-broker
-    depends_on: [rmq-namesrv]
-    ports: ["10909:10909", "10911:10911", "8081:8081"]
+    container_name: hct-rmqbroker
+    depends_on:
+      - rmqnamesrv
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+      - "8080:8080"
+      - "8081:8081"
     environment:
-      NAMESRV_ADDR: rmq-namesrv:9876
-    command: sh mqbroker --enable-proxy -n rmq-namesrv:9876
+      NAMESRV_ADDR: rmqnamesrv:9876
+    volumes:
+      - ./rocketmq/broker.conf:/home/rocketmq/rocketmq-5.3.1/conf/broker.conf
+    # RocketMQ 5.x 启用内嵌 Proxy（gRPC 监听 8081），原生支持任意时间延迟消息
+    command: sh mqbroker -n rmqnamesrv:9876 -c /home/rocketmq/rocketmq-5.3.1/conf/broker.conf --enable-proxy
+
+  skywalking-oap:
+    image: apache/skywalking-oap-server:10.1.0
+    container_name: hct-sw-oap
+    ports:
+      - "11800:11800"
+      - "12800:12800"
+    environment:
+      SW_STORAGE: h2
+
+  skywalking-ui:
+    image: apache/skywalking-ui:10.1.0
+    container_name: hct-sw-ui
+    depends_on:
+      - skywalking-oap
+    ports:
+      - "18080:8080"
+    environment:
+      SW_OAP_ADDRESS: http://skywalking-oap:12800
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: hct-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: hct-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin

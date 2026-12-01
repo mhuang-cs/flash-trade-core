@@ -1,0 +1,68 @@
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 32
+    accept-count: 500
+    max-connections: 8192
+
+spring:
+  application:
+    name: high-concurrency-trade
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:3306/flash_trade?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASS:FtcDev_2026_8kQpLm}
+    hikari:
+      pool-name: HikariPool-Trade
+      minimum-idle: 32
+      maximum-pool-size: 32
+      connection-timeout: 1500
+      idle-timeout: 300000
+      max-lifetime: 1740000
+      leak-detection-threshold: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+      lettuce:
+        pool:
+          max-active: 64
+          max-idle: 32
+          min-idle: 16
+          max-wait: 300ms
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-statement-timeout: 3
+
+hct:
+  trade:
+    mode: ${TRADE_MODE:refactored} # baseline | refactored
+    order-timeout-seconds: 900     # 默认 15 分钟超时关单
+    idempotency-ttl-seconds: 1800
+    tx-check-grace-seconds: 15     # 事务回查宽限期，防正在提交的本地事务被误回滚
+  rocketmq:
+    endpoints: ${RMQ_ENDPOINTS:127.0.0.1:8081}
+    topic-trade-events: hct_trade_domain_events
+    topic-order-timeout: hct_order_timeout_delay
+    consumer-group-timeout: hct_order_timeout_cg
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 5ms,10ms,20ms,35ms,50ms,100ms,200ms,500ms

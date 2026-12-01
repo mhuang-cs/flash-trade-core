@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mhuang.hct.infra.mapper.OrderMapper">
+
+    <insert id="insert" parameterType="com.mhuang.hct.domain.entity.OrderDO" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_order (
+            order_no, user_id, sku_id, quantity, amount_cent,
+            status, version, idem_token, expire_time
+        ) VALUES (
+                     #{orderNo}, #{userId}, #{skuId}, #{quantity}, #{amountCent},
+                     #{status}, 0, #{idemToken}, #{expireTime}
+                 )
+    </insert>
+
+    <select id="selectByOrderNo" resultType="com.mhuang.hct.domain.entity.OrderDO">
+        SELECT id, order_no, user_id, sku_id, quantity, amount_cent,
+               status, version, idem_token, pay_tx_no, expire_time, created_at, updated_at
+        FROM t_order
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="selectByIdemToken" resultType="com.mhuang.hct.domain.entity.OrderDO">
+        SELECT id, order_no, user_id, sku_id, quantity, amount_cent,
+               status, version, idem_token, pay_tx_no, expire_time, created_at, updated_at
+        FROM t_order
+        WHERE idem_token = #{idemToken}
+    </select>
+
+    <update id="updateStatusWithOptimisticLock">
+        UPDATE t_order
+        SET status = #{targetStatus},
+        version = version + 1
+        <if test="payTxNo != null and payTxNo != ''">
+            , pay_tx_no = #{payTxNo}
+        </if>
+        WHERE order_no = #{orderNo}
+        AND status = #{expectedStatus}
+        AND version = #{expectedVersion}
+    </update>
+</mapper>

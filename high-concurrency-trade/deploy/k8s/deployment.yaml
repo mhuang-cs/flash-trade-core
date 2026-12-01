@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: high-concurrency-trade
+  namespace: flash-trade
+  labels:
+    app: high-concurrency-trade
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: high-concurrency-trade
+  template:
+    metadata:
+      labels:
+        app: high-concurrency-trade
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/actuator/prometheus"
+        prometheus.io/port: "8080"
+    spec:
+      initContainers:
+        - name: skywalking-agent-init
+          image: apache/skywalking-java-agent:9.3.0-java21
+          command: ["sh", "-c", "cp -r /skywalking/agent/* /sw-agent/"]
+          volumeMounts:
+            - name: sw-agent-vol
+              mountPath: /sw-agent
+      containers:
+        - name: trade-app
+          image: registry.local/mhuang/high-concurrency-trade:1.0.0-SNAPSHOT
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -Xms4g -Xmx4g
+                -XX:+UseZGC -XX:+ZGenerational
+                -XX:SoftMaxHeapSize=3g
+                -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/log/hct/oom.hprof
+                -javaagent:/sw-agent/skywalking-agent.jar
+            - name: SW_AGENT_NAME
+              value: "high-concurrency-trade"
+            - name: SW_AGENT_COLLECTOR_BACKEND_SERVICES
+              value: "skywalking-oap.observability.svc.cluster.local:11800"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          volumeMounts:
+            - name: sw-agent-vol
+              mountPath: /sw-agent
+      volumes:
+        - name: sw-agent-vol
+          emptyDir: {}

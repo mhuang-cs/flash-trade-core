@@ -10,9 +10,9 @@
     </parent>
     <groupId>com.mhuang</groupId>
     <artifactId>high-concurrency-trade</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>high-concurrency-trade</name>
-    <description>high-concurrency-trade</description>
+    <description>High Concurrency Core Trade Service with ACL, Lua Pre-Deduct and RocketMQ 5.x</description>
     <url/>
     <licenses>
         <license/>
@@ -28,105 +28,89 @@
     </scm>
     <properties>
         <java.version>21</java.version>
+        <mybatis-starter.version>4.0.0</mybatis-starter.version>
+        <rocketmq-client-java.version>5.0.7</rocketmq-client-java.version>
     </properties>
 
     <dependencies>
-        <!-- 1. 已更换为 webmvc -->
+        <!-- 01 子工程：纯 Java 21 零依赖无状态状态机内核（本地安装） -->
+        <dependency>
+            <groupId>com.mhuang</groupId>
+            <artifactId>order-state-machine</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+
+        <!-- Spring Boot 4.0.x 核心 Web / Validation / Actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- 2. 升级至适配 Spring Boot 4 的 4.0.x 版本 -->
+        <!-- MySQL 8.0 + HikariCP + MyBatis -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
-            <version>4.1.0</version>
+            <version>${mybatis-starter.version}</version>
         </dependency>
-
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+
+        <!-- Redis 7.2 (Lettuce) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- RocketMQ 5.3.x 原生 gRPC SDK（完整支持任意时间延迟消息与事务回查） -->
         <dependency>
             <groupId>org.apache.rocketmq</groupId>
             <artifactId>rocketmq-client-java</artifactId>
-            <version>5.0.7</version>
+            <version>${rocketmq-client-java.version}</version>
         </dependency>
 
-        <!-- 3. 第三方状态机组件：编译或启动报错时需排查其内部 Spring/Jackson 依赖 -->
-        <dependency>
-            <groupId>com.mhuang</groupId>
-            <artifactId>order-state-machine</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-
+        <!-- Micrometer + Prometheus -->
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
+
         <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jackson</artifactId>
+        </dependency>
+
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
     <build>
         <plugins>
             <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>default-compile</id>
-                        <phase>compile</phase>
-                        <goals>
-                            <goal>compile</goal>
-                        </goals>
-                        <configuration>
-                            <annotationProcessorPaths>
-                                <path>
-                                    <groupId>org.projectlombok</groupId>
-                                    <artifactId>lombok</artifactId>
-                                </path>
-                            </annotationProcessorPaths>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>default-testCompile</id>
-                        <phase>test-compile</phase>
-                        <goals>
-                            <goal>testCompile</goal>
-                        </goals>
-                        <configuration>
-                            <annotationProcessorPaths>
-                                <path>
-                                    <groupId>org.projectlombok</groupId>
-                                    <artifactId>lombok</artifactId>
-                                </path>
-                            </annotationProcessorPaths>
-                        </configuration>
-                    </execution>
-                </executions>
+                <configuration>
+                    <release>21</release>
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
